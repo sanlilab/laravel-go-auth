@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Gates (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The minimum Go version equals Laravel Go's. Stable catches what a newer release breaks.
+        go: ["1.27.x", stable]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache-dependency-path: "*/go.sum"
+
+      # Each package is its own module, so every gate runs in each module.
+      - name: Run gofmt, go vet, and go test in every module
+        run: |
+          status=0
+          for mod in */go.mod; do
+            dir=$(dirname "$mod")
+            echo "::group::$dir"
+            (
+              cd "$dir"
+              unformatted=$(gofmt -l .)
+              if [ -n "$unformatted" ]; then
+                echo "::error::gofmt would change these files in $dir:"
+                echo "$unformatted"
+                exit 1
+              fi
+              go vet ./...
+              go test -race ./...
+            ) || status=1
+            echo "::endgroup::"
+          done
+          exit $status

@@ -1,0 +1,32 @@
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - "/*"
+    schedule:
+      interval: weekly
+    # A dependency is pinned only once it's two weeks old. Security updates ignore the wait, and
+    # the framework is followed the day it ships.
+    cooldown:
+      default-days: 14
+      exclude:
+        - "go.laravel.com"
+    groups:
+      compatible:
+        update-types:
+          - minor
+          - patch
+        exclude-patterns:
+          - "go.laravel.com"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns:
+          - "*"
