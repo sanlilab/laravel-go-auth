@@ -6,7 +6,7 @@
     - [Browser support](#browser-support)
 - [Autofill](#autofill)
 - [CSRF protection](#csrf-protection)
-- [The browser helper](#the-browser-helper)
+- [The browser package](#the-browser-package)
     - [Registering a passkey](#registering-a-passkey)
     - [Logging in](#logging-in)
     - [Options](#options)
@@ -18,7 +18,7 @@
 The package needs no particular client. Its routes speak WebAuthn's own JSON serialization, so the browser side may be:
 
 - The browser's own methods, `PublicKeyCredential.parseCreationOptionsFromJSON`, `PublicKeyCredential.parseRequestOptionsFromJSON`, and `credential.toJSON()`, with a few lines of `fetch`.
-- The package's browser helper, served at `/vendor/passkeys/passkeys.js`, which also works in browsers without those methods.
+- `@sanlilab/laravel-passkeys`, an optional TypeScript package on npm, which also works in browsers without those methods. It's the same package the Rust crate `laravel-passkeys` uses, because both speak the same JSON.
 - Any other WebAuthn client that follows the JSON serialization, such as a native app's platform API or another browser library.
 
 The paths below are the package's defaults. In a view, link to the routes by name, such as `{{route "passkeys.login"}}`, so a moved path follows.
@@ -112,7 +112,7 @@ const hasJsonMethods =
   typeof PublicKeyCredential.parseCreationOptionsFromJSON === "function";
 ```
 
-Where they're missing, decode and encode the base64url fields yourself, or use a library that does, such as [the browser helper](#the-browser-helper). A password manager extension that answers in the browser's place may also return a credential without `toJSON()`, so a page that must work everywhere is safer with a library.
+Where they're missing, decode and encode the base64url fields yourself, or use a library that does, such as [the browser package](#the-browser-package). A password manager extension that answers in the browser's place may also return a credential without `toJSON()`, so a page that must work everywhere is safer with a library.
 
 <a name="autofill"></a>
 ## Autofill
@@ -130,27 +130,16 @@ Then start a login with `mediation: "conditional"` when the page loads, once `Pu
 
 The package's routes are in the `web` group, so the framework's CSRF protection covers them, as it does every other form. A client sends the token as the framework's `csrf.md` guide describes: the `XSRF-TOKEN` cookie's value in an `X-XSRF-TOKEN` header, as the example above does, or the content of a `<meta name="csrf-token" content="{{csrfToken}}">` tag in an `X-CSRF-TOKEN` header. A request without it fails with `419`.
 
-<a name="the-browser-helper"></a>
-## The browser helper
+<a name="the-browser-package"></a>
+## The browser package
 
-The package serves a browser helper at `/vendor/passkeys/passkeys.js`, with its TypeScript types at `/vendor/passkeys/passkeys.d.ts`. It's the build of the `@sanlilab/laravel-passkeys` npm package 0.2.0, which speaks the same JSON. It asks your routes for options, runs the ceremony, and posts the answer back, encoding and decoding the base64url fields itself, so it works in browsers without the JSON methods. It has no dependencies.
-
-Import it as an ES module from a view, through the framework's `vendorAsset` function, which adds a hash for cache busting:
-
-```html
-<script type="module">
-  import { loginWithPasskey } from "{{vendorAsset "passkeys" "passkeys.js"}}";
-  // ...
-</script>
-```
-
-With a bundler, such as Vite, install the npm package instead:
+`@sanlilab/laravel-passkeys` is optional. It asks your routes for options, runs the ceremony, and posts the answer back, encoding and decoding the base64url fields itself, so it works in browsers without the JSON methods. It has no dependencies, and its source is in the [laravel-rust-auth](https://github.com/sanlilab/laravel-rust-auth/tree/main/crates/laravel-passkeys/js) repository. Install it for your bundler, such as Vite:
 
 ```shell
 npm install @sanlilab/laravel-passkeys
 ```
 
-An application may override the served file by placing its own in `public/vendor/passkeys/`.
+The package is an ES module with TypeScript types. It has no default URLs, so every helper takes the URLs of the package's routes, or of yours.
 
 <a name="registering-a-passkey"></a>
 ### Registering a passkey

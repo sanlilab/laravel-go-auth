@@ -18,7 +18,7 @@
 
 `passkeys` lets users log in with passkeys: Face ID, Touch ID, Windows Hello, a password manager, or a security key, without typing a username or a password. A user registers a passkey from a settings page while logged in, and from then on logs in by choosing it in the browser's dialog or autofill.
 
-The server side of WebAuthn comes from [`github.com/go-webauthn/webauthn`](https://github.com/go-webauthn/webauthn). The package gives you six routes that speak WebAuthn's JSON, a function for each step of a ceremony for handlers of your own, a `passkeys` table, and a browser helper. The browser side is yours to call: the browser's own WebAuthn methods, the package's [browser helper](javascript.md#the-browser-helper), or any other WebAuthn client, as [The Browser Side](javascript.md) explains. The server stores only public keys, so its database holds nothing that logs anyone in.
+The server side of WebAuthn comes from [`github.com/go-webauthn/webauthn`](https://github.com/go-webauthn/webauthn). The package gives you six routes that speak WebAuthn's JSON, a function for each step of a ceremony for handlers of your own, and a `passkeys` table. The browser side is yours to call: the browser's own WebAuthn methods, the optional npm package [`@sanlilab/laravel-passkeys`](javascript.md#the-browser-package), or any other WebAuthn client, as [The Browser Side](javascript.md) explains. The server stores only public keys, so its database holds nothing that logs anyone in.
 
 The package plugs into the framework's session authentication. Read the framework's `authentication.md`, `session.md`, and `cache.md` guides first.
 
@@ -81,7 +81,7 @@ func Options() laravel.Options {
 
 `passkeys.New` takes the value that finds the owner of the passkey a login presents, by their `AuthIdentifier`. Pass the same `auth.Users` you give `laravel.Options.Users`, such as a `models.Users` that keeps suspended accounts out, or `auth.ModelUsers[models.User]{}` when your application has none. Return `nil, nil` from its `Find` to keep a user out: their passkeys then fail to log in, and stay registered. The package can't read `laravel.Options.Users` itself, because Laravel doesn't expose it to packages, so you pass it here. A nil value panics.
 
-The package registers its [settings](#configuration), the migration, the routes, and the browser helper at `/vendor/passkeys/passkeys.js`, and [checks the settings](#checks-at-startup) when the application starts.
+The package registers its [settings](#configuration), the migration, and the routes, and it [checks the settings](#checks-at-startup) when the application starts.
 
 <a name="the-routes"></a>
 ### The routes

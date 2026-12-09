@@ -122,10 +122,3 @@ func TestVerifyingALoginNamesTheOwnerWithoutLoggingThemIn(t *testing.T) {
 
 	browser.logIn().AssertOK().AssertExactJSON(map[string]any{"two_factor": true}).AssertGuest()
 }
-
-func TestTheBrowserHelperIsServed(t *testing.T) {
-	client := newApp(t)
-
-	client.Get("/vendor/passkeys/passkeys.js").AssertOK().AssertSee("export async function loginWithPasskey")
-	client.Get("/vendor/passkeys/passkeys.d.ts").AssertOK().AssertSee("registerPasskey")
-}

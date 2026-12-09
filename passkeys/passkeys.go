@@ -12,9 +12,7 @@ package passkeys
 
 import (
 	"context"
-	"embed"
 	"fmt"
-	"io/fs"
 	"net"
 	"net/url"
 	"strings"
@@ -33,9 +31,6 @@ import (
 // ceremonyTimeout is how long the server waits for the browser's answer, the
 // browser's default timeout.
 const ceremonyTimeout = 5 * time.Minute
-
-//go:embed public
-var public embed.FS
 
 // Config is the package's settings.
 type Config struct {
@@ -90,10 +85,9 @@ func New[U User](users Users[U], configure ...func(cfg *Config)) *Passkeys[U] {
 	return &Passkeys[U]{users: users, configure: configure}
 }
 
-// Register installs the package: its settings, the passkeys migration, the
-// browser helper at /vendor/passkeys/passkeys.js, and its routes. The
-// application refuses to start when the settings can't work, such as an
-// origin that isn't a URL.
+// Register installs the package: its settings, the passkeys migration, and
+// its routes. The application refuses to start when the settings can't work,
+// such as an origin that isn't a URL.
 func (p *Passkeys[U]) Register(app *laravel.Registrar) error {
 	env := app.Env()
 	appCfg := app.Config()
@@ -116,14 +110,8 @@ func (p *Passkeys[U]) Register(app *laravel.Registrar) error {
 	}
 	p.cfg, p.webauthn = cfg, relyingParty
 
-	assets, err := fs.Sub(public, "public")
-	if err != nil {
-		return err
-	}
-
 	app.Services(p)
 	app.Migrations(migrations.All...)
-	app.Assets("passkeys", assets)
 	if cfg.Routes {
 		app.Web(p.routes)
 	}
