@@ -11,18 +11,42 @@ Community authentication packages for [Laravel Go](https://laravel.com/go). Lara
 
 - `twofactor`: TOTP two-factor authentication with recovery codes
 - `passkeys`: passwordless login with passkeys (WebAuthn)
-- `apitokens`: hashed, scoped, expiring API tokens
+- [`apitokens`](apitokens): hashed, scoped, expiring API tokens
 
-Work in progress.
+Work in progress. They port the behavior of the Rust crates in [laravel-rust-auth](https://github.com/sanlilab/laravel-rust-auth) to Laravel Go's own API.
 
 Each package is its own Go module, so an application downloads only the packages it uses:
 
 ```shell
-go get github.com/sanlilab/laravel-go-auth/twofactor
+go get github.com/sanlilab/laravel-go-auth/apitokens
 ```
 
 Each package is a `laravel.Package`. Register it in `bootstrap/app.go`:
 
 ```go
-Packages: []laravel.Package{twofactor.New()},
+Packages: []laravel.Package{apitokens.New()},
 ```
+
+Each package's README covers installation and an example, and links the package's guides. The guides live in the package's `docs/` directory and ship in the module, so an application reads the guides that match the version in its `go.mod`, offline.
+
+## Agent skills
+
+Each package also ships an [Agent Skill](https://agentskills.io) for coding agents that work in an application using it. The skill points the agent at the installed package's guides and lists the rules agents most often get wrong. Install the skills for the packages you use:
+
+```shell
+npx skills add sanlilab/laravel-go-auth --skill apitokens
+```
+
+The skills live in `<package>/skills/<package>/`, and `skills.sh.json` points the CLI there.
+
+## Running the tests
+
+Each package is its own module. Run the gates in each one:
+
+```shell
+for module in */go.mod; do
+	(cd "$(dirname "$module")" && test -z "$(gofmt -l .)" && go vet ./... && go test ./...)
+done
+```
+
+The tests use an in-memory SQLite database. For local work across modules, create an uncommitted workspace with `go work init ./*/`.
