@@ -10,10 +10,10 @@
 Community authentication packages for [Laravel Go](https://laravel.com/go). Laravel Go ships session login, password reset, email verification, and social login. These packages add what it leaves out:
 
 - [`twofactor`](twofactor): TOTP two-factor authentication with recovery codes
-- `passkeys`: passwordless login with passkeys (WebAuthn)
+- [`passkeys`](passkeys): passwordless login with passkeys (WebAuthn)
 - [`apitokens`](apitokens): hashed, scoped, expiring API tokens
 
-Work in progress. They port the behavior of the Rust crates in [laravel-rust-auth](https://github.com/sanlilab/laravel-rust-auth) to Laravel Go's own API.
+They port the behavior of the Rust crates in [laravel-rust-auth](https://github.com/sanlilab/laravel-rust-auth) to Laravel Go's own API.
 
 Each package is its own Go module, so an application downloads only the packages it uses:
 
@@ -26,6 +26,7 @@ Each package is a `laravel.Package`. Register it in `bootstrap/app.go`:
 ```go
 Packages: []laravel.Package{
 	twofactor.New[models.User](models.Users{}),
+	passkeys.New[models.User](models.Users{}),
 	apitokens.New(),
 },
 ```
@@ -38,6 +39,7 @@ Each package also ships an [Agent Skill](https://agentskills.io) for coding agen
 
 ```shell
 npx skills add sanlilab/laravel-go-auth --skill twofactor
+npx skills add sanlilab/laravel-go-auth --skill passkeys
 npx skills add sanlilab/laravel-go-auth --skill apitokens
 ```
 
