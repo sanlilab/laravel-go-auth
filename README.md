@@ -9,7 +9,7 @@
 
 Community authentication packages for [Laravel Go](https://laravel.com/go). Laravel Go ships session login, password reset, email verification, and social login. These packages add what it leaves out:
 
-- `twofactor`: TOTP two-factor authentication with recovery codes
+- [`twofactor`](twofactor): TOTP two-factor authentication with recovery codes
 - `passkeys`: passwordless login with passkeys (WebAuthn)
 - [`apitokens`](apitokens): hashed, scoped, expiring API tokens
 
@@ -18,13 +18,16 @@ Work in progress. They port the behavior of the Rust crates in [laravel-rust-aut
 Each package is its own Go module, so an application downloads only the packages it uses:
 
 ```shell
-go get github.com/sanlilab/laravel-go-auth/apitokens
+go get github.com/sanlilab/laravel-go-auth/twofactor
 ```
 
 Each package is a `laravel.Package`. Register it in `bootstrap/app.go`:
 
 ```go
-Packages: []laravel.Package{apitokens.New()},
+Packages: []laravel.Package{
+	twofactor.New[models.User](models.Users{}),
+	apitokens.New(),
+},
 ```
 
 Each package's README covers installation and an example, and links the package's guides. The guides live in the package's `docs/` directory and ship in the module, so an application reads the guides that match the version in its `go.mod`, offline.
@@ -34,6 +37,7 @@ Each package's README covers installation and an example, and links the package'
 Each package also ships an [Agent Skill](https://agentskills.io) for coding agents that work in an application using it. The skill points the agent at the installed package's guides and lists the rules agents most often get wrong. Install the skills for the packages you use:
 
 ```shell
+npx skills add sanlilab/laravel-go-auth --skill twofactor
 npx skills add sanlilab/laravel-go-auth --skill apitokens
 ```
 
