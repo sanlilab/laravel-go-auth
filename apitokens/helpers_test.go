@@ -2,6 +2,7 @@ package apitokens_test
 
 import (
 	"context"
+	"os"
 	"strconv"
 	"testing"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/db/mysql"
+	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -90,7 +93,7 @@ func options(packages ...laravel.Package) laravel.Options {
 	}
 
 	return laravel.Options{
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
 		Packages:   packages,
 		Migrations: testMigrations,
 		Routes: laravel.Routes{
@@ -132,7 +135,7 @@ func newApp(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	t.Helper()
 
 	with = append([]laraveltest.Option{
-		laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}),
+		laraveltest.Env(map[string]string{"DATABASE_URL": databaseURL()}),
 		laraveltest.RefreshDatabase,
 	}, with...)
 
@@ -150,17 +153,6 @@ func createUser(t testing.TB, client *laraveltest.Client, email string) User {
 	return user
 }
 
-func createAdmin(t testing.TB, client *laraveltest.Client, email string) Admin {
-	t.Helper()
-
-	admin := Admin{Email: email, Password: "password"}
-	if err := model.Create(client.Context(), &admin); err != nil {
-		t.Fatal(err)
-	}
-
-	return admin
-}
-
 func createToken[U apitokens.Tokenable](t testing.TB, client *laraveltest.Client, user *U, name string, abilities []string, options ...apitokens.Option) *apitokens.NewToken {
 	t.Helper()
 
@@ -170,4 +162,17 @@ func createToken[U apitokens.Tokenable](t testing.TB, client *laraveltest.Client
 	}
 
 	return token
+}
+
+// databaseURL is in-memory SQLite, unless TEST_DATABASE_URL names a PostgreSQL
+// or MySQL database, such as postgres://postgres@127.0.0.1/auth_tests.
+// laraveltest.RefreshDatabase gives each test binary a numbered copy of it.
+// Its own variable keeps a DATABASE_URL exported for an application from
+// pointing these tests at that application's database.
+func databaseURL() string {
+	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
+		return url
+	}
+
+	return "sqlite::memory:"
 }

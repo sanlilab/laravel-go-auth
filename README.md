@@ -55,4 +55,11 @@ for module in */go.mod; do
 done
 ```
 
-The tests use an in-memory SQLite database. For local work across modules, create an uncommitted workspace with `go work init ./*/`.
+The tests use an in-memory SQLite database. To run them against PostgreSQL or MySQL, name a database in `TEST_DATABASE_URL`. Each test binary borrows a numbered copy of it, such as `auth_tests_1`, so the user needs permission to create databases:
+
+```shell
+TEST_DATABASE_URL=postgres://postgres@127.0.0.1/auth_tests go test ./...
+TEST_DATABASE_URL=mysql://root@127.0.0.1/auth_tests go test ./...
+```
+
+For local work across modules, create an uncommitted workspace with `go work init ./*/`.

@@ -271,9 +271,10 @@ func TestAListedTokenSerializesWithoutItsHash(t *testing.T) {
 func TestATokenAuthenticatesOnlyItsOwnUserType(t *testing.T) {
 	client := newApp(t)
 	user := createUser(t, client, "taylor@laravel.com")
-	admin := createAdmin(t, client, "abigail@laravel.com")
-	if user.ID != admin.ID {
-		t.Fatalf("the user's key %d and the admin's %d differ", user.ID, admin.ID)
+	// The same key in both tables, so only the type tells the owners apart.
+	admin := Admin{ID: user.ID, Email: "abigail@laravel.com", Password: "password"}
+	if err := model.Create(client.Context(), &admin); err != nil {
+		t.Fatal(err)
 	}
 	userToken := createToken(t, client, &user, "laptop", []string{"*"})
 	adminToken := createToken(t, client, &admin, "laptop", []string{"*"})

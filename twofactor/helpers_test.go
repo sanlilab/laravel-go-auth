@@ -3,6 +3,7 @@ package twofactor_test
 import (
 	"context"
 	"net/url"
+	"os"
 	"strconv"
 	"testing"
 	"time"
@@ -14,6 +15,8 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/db/mysql"
+	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
@@ -120,7 +123,7 @@ func options(packages ...laravel.Package) laravel.Options {
 	}
 
 	return laravel.Options{
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
 		Packages:   packages,
 		Migrations: testMigrations,
 		Users:      []laravel.UserProvider{laravel.Users[User](activeUsers{})},
@@ -144,7 +147,7 @@ func text(body string) web.Handler {
 
 func testEnv(vars map[string]string) map[string]string {
 	env := map[string]string{
-		"DATABASE_URL":   "sqlite::memory:",
+		"DATABASE_URL":   databaseURL(),
 		"SESSION_COOKIE": sessionCookie,
 		"APP_NAME":       "Laravel",
 	}
@@ -227,4 +230,17 @@ func logIn(client *laraveltest.Client, email string) *webtest.Response {
 func answer(client *laraveltest.Client, field, value string) *webtest.Response {
 	return client.WithHeader("Accept", "application/json").
 		Post("/two-factor-challenge", url.Values{field: {value}})
+}
+
+// databaseURL is in-memory SQLite, unless TEST_DATABASE_URL names a PostgreSQL
+// or MySQL database, such as postgres://postgres@127.0.0.1/auth_tests.
+// laraveltest.RefreshDatabase gives each test binary a numbered copy of it.
+// Its own variable keeps a DATABASE_URL exported for an application from
+// pointing these tests at that application's database.
+func databaseURL() string {
+	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
+		return url
+	}
+
+	return "sqlite::memory:"
 }

@@ -3,6 +3,7 @@ package passkeys_test
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"strconv"
 	"testing"
 	"time"
@@ -13,6 +14,8 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/db/mysql"
+	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -78,7 +81,7 @@ func options(packages ...laravel.Package) laravel.Options {
 	}
 
 	return laravel.Options{
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
 		Packages:   packages,
 		Migrations: testMigrations,
 		Users:      []laravel.UserProvider{laravel.Users[User](activeUsers{})},
@@ -90,7 +93,7 @@ func options(packages ...laravel.Package) laravel.Options {
 
 func testEnv(vars map[string]string) map[string]string {
 	env := map[string]string{
-		"DATABASE_URL":   "sqlite::memory:",
+		"DATABASE_URL":   databaseURL(),
 		"APP_URL":        "http://localhost",
 		"APP_NAME":       "Laravel",
 		"SESSION_COOKIE": sessionCookie,
@@ -216,4 +219,17 @@ func (b *browser) logIn() *webtest.Response {
 
 func rawJSON(text string) json.RawMessage {
 	return json.RawMessage(text)
+}
+
+// databaseURL is in-memory SQLite, unless TEST_DATABASE_URL names a PostgreSQL
+// or MySQL database, such as postgres://postgres@127.0.0.1/auth_tests.
+// laraveltest.RefreshDatabase gives each test binary a numbered copy of it.
+// Its own variable keeps a DATABASE_URL exported for an application from
+// pointing these tests at that application's database.
+func databaseURL() string {
+	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
+		return url
+	}
+
+	return "sqlite::memory:"
 }
