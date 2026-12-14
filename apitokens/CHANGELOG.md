@@ -2,7 +2,11 @@
 
 Notable changes to `apitokens`. Before 1.0, a minor release may break.
 
-## Unreleased
+## 0.1.1 (2026-12-14)
+
+- Requires `golang.org/x/net` 0.64.0, which fixes GO-2026-7051 and GO-2026-7052. The release is two days younger than the two-week cooldown, which security fixes skip. Build with Go 1.27.5 or later for the standard library fixes.
+
+## 0.1.0 (2026-12-11)
 
 The first release, ported from the Rust crate `laravel-api-tokens` 0.2.
 
