@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/boombuler/barcode v1.1.1
 	github.com/pquerna/otp v1.5.0
-	go.laravel.com v0.3.0
+	go.laravel.com v0.4.0
 )
 
 require (
