@@ -2,6 +2,10 @@
 
 Notable changes to `apitokens`. Before 1.0, a minor release may break.
 
+## 0.2.0 (2026-12-25)
+
+- Requires Laravel Go 0.5.0. An application on an earlier version must upgrade the framework first; its upgrade guide lists the changes.
+
 ## 0.1.1 (2026-12-14)
 
 - Requires `golang.org/x/net` 0.64.0, which fixes GO-2026-7051 and GO-2026-7052. The release is two days younger than the two-week cooldown, which security fixes skip. Build with Go 1.27.5 or later for the standard library fixes.
