@@ -76,7 +76,7 @@ Two logins with the same security key that race each other, such as from two bro
 <a name="rate-limits"></a>
 ## Rate limits
 
-A login is open to anyone, so both login functions count the client's requests, per IP address, with the framework's `rate.Attempt`, before they do any work. The counting lives in the functions, so it holds whichever handler calls them:
+A login is open to anyone, so both login functions count the client's requests, per IPv4 address or IPv6 `/64` network, with the framework's `rate.Attempt`, before they do any work. The counting lives in the functions, so it holds whichever handler calls them:
 
 | Function | Limit | Default | Counts |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ A login is open to anyone, so both login functions count the client's requests, 
 
 - The framework counts with a token bucket: a client with a limit of ten can send ten requests at once, and then one more every six seconds.
 - A request over the limit gets a `429 Too Many Requests` with a `Retry-After` header and a `*rate.TooManyAttemptsError`. It stores no ceremony and verifies nothing. A body whose credential isn't WebAuthn's JSON fails validation first, so it isn't counted, and costs no more than any other invalid form.
-- The IP address is the one `r.IP()` returns. Behind a load balancer or a proxy, configure the framework's trusted proxies, as its `middleware.md` guide describes, or every client shares the proxy's address and one limit.
+- The key is the one `r.IPNetwork()` returns: the address for IPv4, and the `/64` network for IPv6, because one IPv6 client usually holds a whole `/64`. Behind a load balancer or a proxy, configure the framework's trusted proxies, as its `middleware.md` guide describes, or every client shares the proxy's address and one limit.
 
 The options limit bounds the cache. Each request for options stores a ceremony for five minutes, so with the default one address can have at most about 180 ceremonies waiting: 30 at once, and then 30 a minute. A session keeps only its latest ceremony, so only requests that start new sessions add to the count. To cap passkey logins across all clients, give the login routes a global throttle, as [Managing Passkeys](managing.md#middleware-for-the-routes) shows. The options limit is the higher one because every login starts with options, and a login page that offers passkeys in its autofill asks for options on every visit. Its count doesn't start over after a successful login, because a client with one working passkey could then store ceremonies without end.
 

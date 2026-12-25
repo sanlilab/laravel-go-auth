@@ -202,6 +202,16 @@ func TestAClientAskingForLoginOptionsTooOftenIsThrottledBeforeAnythingIsStored(t
 		AssertErrorWhere(func(*rate.TooManyAttemptsError) bool { return true })
 }
 
+func TestLoginOptionsAreCountedPerIPv6Network(t *testing.T) {
+	client := newApp(t)
+
+	for i := range 30 {
+		client.NewBrowser().WithIP(fmt.Sprintf("2001:db8:1:2::%x", i+1)).Post("/login/passkey/options", nil).AssertOK()
+	}
+	client.NewBrowser().WithIP("2001:db8:1:2:ffff::1").Post("/login/passkey/options", nil).AssertTooManyRequests()
+	client.NewBrowser().WithIP("2001:db8:1:3::1").Post("/login/passkey/options", nil).AssertOK()
+}
+
 func TestPasskeyLoginsAreThrottled(t *testing.T) {
 	client := newApp(t)
 	user := createUser(t, client, "taylor@laravel.com")

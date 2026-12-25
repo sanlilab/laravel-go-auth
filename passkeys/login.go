@@ -49,12 +49,12 @@ type LoginResponse struct {
 // session's earlier login.
 //
 // Each call counts against the client's PASSKEYS_LOGIN_OPTIONS_PER_MINUTE, by
-// its IP address, before anything is stored. Over the limit, it returns the
-// framework's *rate.TooManyAttemptsError, a 429.
+// its IPv4 address or IPv6 /64 network, before anything is stored. Over the
+// limit, it returns the framework's *rate.TooManyAttemptsError, a 429.
 func LoginOptionsFor[U User](r *web.Request) (*LoginOptions, error) {
 	p := From[U](r)
 	limit := rate.PerMinute(p.cfg.LoginOptionsPerMinute)
-	if _, err := rate.Attempt(r, "passkeys:login-options:"+r.IP(), limit); err != nil {
+	if _, err := rate.Attempt(r, "passkeys:login-options:"+r.IPNetwork(), limit); err != nil {
 		return nil, err
 	}
 
@@ -78,13 +78,13 @@ func LoginOptionsFor[U User](r *web.Request) (*LoginOptions, error) {
 //
 // A credential that isn't WebAuthn's JSON fails validation, and isn't
 // counted. Every other call counts against the client's
-// PASSKEYS_ATTEMPTS_PER_MINUTE, by its IP address, before anything else is
-// checked, and a verified passkey starts the count over. Over the limit, it
-// returns the framework's *rate.TooManyAttemptsError, a 429. Any other answer
-// uses the ceremony up, and fails with [ErrNoCeremony] when the session has
-// no login, and with a [*RejectedError] when the passkey doesn't verify,
-// belongs to another user type or user handle, its owner isn't found, or its
-// signature counter didn't rise.
+// PASSKEYS_ATTEMPTS_PER_MINUTE, by its IPv4 address or IPv6 /64 network,
+// before anything else is checked, and a verified passkey starts the count
+// over. Over the limit, it returns the framework's *rate.TooManyAttemptsError,
+// a 429. Any other answer uses the ceremony up, and fails with [ErrNoCeremony]
+// when the session has no login, and with a [*RejectedError] when the passkey
+// doesn't verify, belongs to another user type or user handle, its owner isn't
+// found, or its signature counter didn't rise.
 func VerifyLogin[U User](r *web.Request, credential LoginCredential) (*U, error) {
 	raw, err := json.Marshal(credential)
 	if err != nil || credential == nil {
@@ -96,7 +96,7 @@ func VerifyLogin[U User](r *web.Request, credential LoginCredential) (*U, error)
 	}
 
 	p := From[U](r)
-	attempts := "passkeys:login:" + r.IP()
+	attempts := "passkeys:login:" + r.IPNetwork()
 	if _, err := rate.Attempt(r, attempts, rate.PerMinute(p.cfg.AttemptsPerMinute)); err != nil {
 		return nil, err
 	}
