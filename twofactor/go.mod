@@ -3,7 +3,7 @@ module github.com/sanlilab/laravel-go-auth/twofactor
 go 1.27
 
 require (
-	github.com/boombuler/barcode v1.1.1
+	github.com/boombuler/barcode v1.2.0
 	github.com/pquerna/otp v1.5.0
 	go.laravel.com v0.5.0
 )
